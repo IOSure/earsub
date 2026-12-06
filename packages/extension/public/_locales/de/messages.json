@@ -1,0 +1,14 @@
+{
+  "extName": {
+    "message": "EarSub — KI-Video-Synchronisation & Live-Übersetzer (YouTube/X)"
+  },
+  "extDescription": {
+    "message": "Fremdsprachige YouTube-Videos, X-Clips & Livestreams natürlich auf Deutsch hören. 15+ Sprachen, Gratis-Stimmen & Gemini 4 Live."
+  },
+  "cmdToggleDubbing": {
+    "message": "KI-Video-Synchronisation im aktiven Tab umschalten"
+  },
+  "cmdToggleLiveTranslate": {
+    "message": "Gemini 4 Live-Übersetzung im aktiven Tab umschalten"
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "extName": {
+    "message": "EarSub — ИИ-озвучка видео YouTube и X, синхронный перевод"
+  },
+  "extDescription": {
+    "message": "Слушайте видео YouTube, X и стримы с естественной озвучкой на 15+ языках. Бесплатные голоса и синхронный перевод Gemini 4 Live."
+  },
+  "cmdToggleDubbing": {
+    "message": "Включить/выключить ИИ-озвучку на активной вкладке"
+  },
+  "cmdToggleLiveTranslate": {
+    "message": "Включить/выключить синхронный перевод Gemini 4 Live на вкладке"
+  }
+}

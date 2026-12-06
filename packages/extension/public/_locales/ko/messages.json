@@ -1,0 +1,14 @@
+{
+  "extName": {
+    "message": "EarSub — 유튜브·X AI 더빙 & Gemini 4 실시간 동시통역"
+  },
+  "extDescription": {
+    "message": "해외 유튜브 영상, X 동영상, 라이브 방송을 15개 이상 언어의 자연스러운 AI 더빙으로 청취하세요. 무료 음성·실시간 통역 지원."
+  },
+  "cmdToggleDubbing": {
+    "message": "현재 탭에서 AI 영상 더빙 켜기/끄기"
+  },
+  "cmdToggleLiveTranslate": {
+    "message": "현재 탭에서 Gemini 4 실시간 동시통역 켜기/끄기"
+  }
+}

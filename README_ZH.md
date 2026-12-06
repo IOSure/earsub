@@ -1,133 +1,196 @@
 <div align="center">
 
-# 🎧 EarSub（耳译）
+<a href="https://github.com/SageWhiteDog/earsub/releases/latest">
+  <img src="./docs/screenshots/hero-banner.png" alt="EarSub 耳译 — 给耳朵装上双语字幕" width="100%" />
+</a>
 
-**把全网外语长视频变成你的母语播客 · 开源 15+ 语言盲听配音 & Gemini 4 实时同传套件**
+<h1>EarSub（耳译）— 给耳朵装上双语字幕</h1>
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-0f766e.svg)](./LICENSE)
-[![Chrome MV3](https://img.shields.io/badge/Chrome-Manifest%20V3-2563eb.svg)](#一安装与快速上手)
-[![Languages: 15+](https://img.shields.io/badge/全球语言-15%2B%20语种-0d9488.svg)](#支持语言与语音引擎)
-[![Gemini 4 Live Translate](https://img.shields.io/badge/Gemini%204-Live%20Translate-7c3aed.svg)](#核心模式一览)
-[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/SageWhiteDog/earsub/blob/main/colab/earsub_colab_studio.ipynb)
+<p>
+  <strong>把 YouTube、X（Twitter）、B站的外语长视频、播客和直播，一键变成自然顺耳的母语配音。</strong><br/>
+  安装即免费自带 30 款神经语音；中文首推<strong>豆包 3.0 情感配音</strong>，无字幕视频与直播一键开启 <strong>Gemini 4 实时同传</strong>，更支持 Google Colab 一键云端导出离线高清 MP4。
+</p>
 
-[English](./README.md) · **简体中文** · [隐私政策 / Privacy](./PRIVACY.md)
+<p>
+  <a href="./README.md">English</a> ·
+  <strong>简体中文</strong> ·
+  <a href="https://github.com/SageWhiteDog/earsub/releases/latest"><strong>下载扩展包（v0.1.2）</strong></a> ·
+  <a href="https://colab.research.google.com/github/SageWhiteDog/earsub/blob/main/colab/earsub_colab_studio.ipynb">一键打开 Colab</a> ·
+  <a href="./PRIVACY.md">隐私政策</a> ·
+  <a href="https://github.com/SageWhiteDog/earsub/issues">问题反馈</a>
+</p>
 
-<br/>
+<p>
+  <a href="https://github.com/SageWhiteDog/earsub/releases/latest">
+    <img src="https://img.shields.io/github/v/release/SageWhiteDog/earsub?style=flat-square&color=0F766E&label=Release" alt="最新版本" />
+  </a>
+  <a href="https://chromewebstore.google.com/detail/phmajemadibjdbkadapddihfhpahcfja">
+    <img src="https://img.shields.io/badge/Chrome_Web_Store-审核中-14B8A6?style=flat-square&logo=googlechrome&logoColor=white" alt="Chrome 商店审核中" />
+  </a>
+  <a href="https://colab.research.google.com/github/SageWhiteDog/earsub/blob/main/colab/earsub_colab_studio.ipynb">
+    <img src="https://img.shields.io/badge/Colab-一键云端导出_MP4-F9AB00?style=flat-square&logo=googlecolab&logoColor=white" alt="Open in Colab" />
+  </a>
+  <a href="./LICENSE">
+    <img src="https://img.shields.io/github/license/SageWhiteDog/earsub?style=flat-square&color=1E293B" alt="MIT License" />
+  </a>
+  <a href="https://github.com/SageWhiteDog/earsub/stargazers">
+    <img src="https://img.shields.io/github/stars/SageWhiteDog/earsub?style=flat-square&color=F59E0B" alt="GitHub Stars" />
+  </a>
+</p>
 
-<img src="./docs/screenshots/03-popup-bilingual-showcase.png" alt="EarSub 双语弹窗与 Gemini 4 实时同传界面" width="100%" />
+<p>
+  ❤️ 觉得 EarSub 好用？欢迎点一颗 <strong>Star ⭐</strong> 支持零订阅、纯开源的 AI 视频盲听工具！
+</p>
 
 </div>
 
 ---
 
-> 🏃 **为什么做这个项目？**
-> 跑步、通勤、做家务时，很想听 YouTube 和 X (Twitter) 上刚发布的英文硬核访谈与技术演讲，但一直盯着小字幕实在太累，成熟播客中配 App 又覆盖不到最新刷到的冷门视频和直播。于是做了 **EarSub（耳译）**——装上就能免费盲听，支持 15+ 全球语言，也支持接入你自己的顶级语音与大模型 API，完全开源、无任何后端追踪。
+## 实景效果一览
 
----
-
-## 核心模式一览
-
-| 使用场景 | 能力亮点 | 需要什么条件？ | 适用网站 |
-| :--- | :--- | :--- | :--- |
-| **1. 网页字幕盲听配音** | 自动抓取原视频字幕 → 口语化翻译 → 自然语音朗读 + 智能自适应语速 + 原声压低留氛围 | **零配置永久免费**（免费机翻 + 15 语言 30 款 Edge 神经语音）；可选自带豆包 3.0 / Gemini 3.8 / ChatGPT / Qwen4 / Claude / DeepSeek Key | YouTube、X (Twitter)、B站 |
-| **2. ⚡ Gemini 4 实时同传** | **无需原视频自带字幕！** 直接抓取标签页音频走 WebSocket 流式同传，延迟 **~1.8 秒**，支持**原声复刻**与暂停 4.5 秒自动省流休眠 | 填入你自己的 Google Gemini API Key（AI Studio 免费层即可体验） | **全网任意网页**（含无字幕视频、Twitch、X 直播、在线会议等） |
-| **3. ☁️ 一键 Colab 离线导出** | 把 30 分钟外语长视频在云端 **2～3 分钟** 合成为带精准软字幕的配音 MP4，直传你的 Google Drive（适配 iPad Infuse Pro / 手机离线看） | 免费 Google 账号即可（自带 T4 GPU）；纯免费 Edge 语音零花钱，也支持豆包 3.0 段落连读 / Gemini / OpenAI / Qwen3 原声克隆 | YouTube、X (Twitter)、B站 |
+### 1. YouTube 外语长视频，一键变中文播客
+不用再死盯密密麻麻的小字幕。点击视频右上角的 EarSub 悬浮胶囊（或按快捷键 `Cmd+Shift+E` / `Ctrl+Shift+E`），自动压低原声至 12%、将破碎字幕改写为自然中文口语，**首段 2 句极速起播**，智能微调语速绝不吞字截断。
 
 <p align="center">
-  <img src="./docs/screenshots/04-video-capsule-overlay.png" alt="EarSub 视频内悬浮胶囊与实时字幕效果" width="100%" />
+  <img src="./docs/screenshots/zh/01-youtube-dubbing.png" alt="YouTube 外语长视频一键变中文播客" width="100%" />
+</p>
+
+### 2. 刷 X（Twitter）视频与直播，无字幕也能实时同传
+遇到 X 刚发的无字幕技术演示、YouTube / Twitch 直播或外语播客？按下 `Cmd+Shift+L`（Windows：`Ctrl+Shift+L`），直接捕获当前标签页音频流直连 **Google Gemini 4 Live Translate**——~1.8 秒低延迟、支持原声复刻与实时译文字幕，暂停静音 4.5 秒自动休眠省流。
+
+<p align="center">
+  <img src="./docs/screenshots/zh/02-x-live-translate.png" alt="刷 X 视频与直播无字幕也能实时同传" width="100%" />
 </p>
 
 ---
 
-## 支持语言与语音引擎
+## 为什么选择 EarSub？三大模式互补，零会员抽成
 
-首次安装会自动根据浏览器语言匹配你的母语目标配音，内置 **15 种全球主流语言**（Gemini 4 实时同传支持 **70+ 语言**）：
-
-`简体中文` · `繁體中文` · `English` · `日本語` · `한국어` · `Español` · `Français` · `Deutsch` · `Português` · `Русский` · `Italiano` · `العربية` · `हिन्दी` · `Tiếng Việt` · `Bahasa Indonesia`
-
-| 语音引擎 | 最擅长语言 | 费用与配置 |
-| :--- | :--- | :--- |
-| **微软 Edge 免费神经语音** | **全部 15 种语言**（每种均内置男女声精选，零配置即听） | 永久免费 · 无需 Key |
-| **火山引擎 · 豆包语音 3.0** | **中文与中英混合首选**（播客级自然度，支持段落连读） | 自带 `VOLC_API_KEY` |
-| **Google Gemini 3.8 原生语音** | **全球多语种主力**（英/日/韩/西/法/德/葡/俄/阿/印等均极自然） | 自带 `GEMINI_API_KEY` |
-| **ChatGPT / OpenAI `gpt-audio-mini`** | **全球多语种自然口语**（自动复用 OpenAI 翻译 Key） | 自带 `OPENAI_API_KEY` |
-| **Gemini 4 Live Translate** | **70+ 语言实时同传**，支持零样本原声复刻与预设音色 | 自带 `GEMINI_API_KEY`（支持免费层） |
+| 模式 | 最适合的场景 | 需要字幕吗？ | 费用 | 运行位置 |
+| :--- | :--- | :---: | :--- | :--- |
+| **🎧 字幕盲听配音** | YouTube / B站 / X 带字幕长视频 | 需要 | **免费**（30 款 Edge 语音）或自带 Key | 100% 浏览器内 |
+| **⚡ Gemini 4 实时同传** | X 无字幕视频、直播、播客、任意网页 | **不需要** | 自带 Key（直连 Google，约 ¥0.27/分钟） | 100% 浏览器内 |
+| **☁️ 一键 Colab 离线 MP4** | 下载高清中文配音版到 iPad / 飞机离线看 | **不需要**（自动听写） | 免费 Colab / 自带 Key | Google Colab 云端 |
 
 ---
 
-## 核心工程优化
+## 30 秒极速上手
 
-- **极速起播 + 零内存泄漏**：首句采用 **2 句极速起播批次**（起播延迟降低 2～3 倍），后台 3 路并发预合成，二分查找 O(log N) 调度、暂停零 CPU 轮询，并带 LRU 音频缓存自动 `revokeObjectURL`。
-- **零回声跨域实时同传**：采用 Chrome MV3 官方 `tabCapture` + Offscreen `AudioWorklet`（16kHz 上行 + 24kHz 无缝播报），彻底绕过跨域视频静音限制；视频暂停静音超 4.5 秒自动休眠省流，关闭标签页瞬间自动停表，开启 `slidingWindow` + `sessionResumption` 突破 15 分钟上限。
-- **隐私与最小权限**：所有 API Key 仅存本地 `chrome.storage.local`，直连官方接口、零后端中转；`manifest.json` 严格收窄为精确内置域名，自定义代理地址仅按需动态申请。详见 [PRIVACY.md](./PRIVACY.md)。
+### 方式一：安装 Chrome 插件（无需 Node.js，解压即用）
+> EarSub 已提交 Chrome 应用商店正在审核中；等待过审期间，你可以直接下载通过安全自检的 Release 压缩包，30 秒装好：
+
+1. 前往 [**Releases 页面**](https://github.com/SageWhiteDog/earsub/releases/latest) 下载 **`earsub-chrome-extension-v0.1.2.zip`** 并解压。
+2. 在 Chrome / Edge / Arc / Brave 地址栏打开 `chrome://extensions/`，开启右上角 **「开发者模式」**。
+3. 点击 **「加载已解压的扩展程序」**，选中刚解压出来的文件夹。
+4. 打开任意 YouTube 或 X 视频，点击工具栏 EarSub 图标即可开始盲听——**内置 30 款微软 Edge 免费神经语音，无需填任何 Key 就能直接听！**
+
+### 方式二：一键 Google Colab 云端生成离线高清 MP4
+想把 1 小时英文硬核演讲转成带双语软字幕的高清中文配音 MP4，传到网盘在 iPad（如 Infuse）上舒舒服服离线看？
+1. 点击 [**一键在 Colab 中打开**](https://colab.research.google.com/github/SageWhiteDog/earsub/blob/main/colab/earsub_colab_studio.ipynb)。
+2. 粘贴 YouTube 或 X 链接，选好目标语言和音色（支持 Whisper 极速听写 + 豆包 3.0 段落连读），点击全部运行。
+3. 几分钟后直接下载成品 `.mp4`（或直传你的 Google Drive）。
+
+---
+
+## 核心体验细节
+
+### 覆盖全球 15+ 语种，免费音色 + 旗舰音色自由选
+首次安装自动匹配你的浏览器语言，支持简中、繁中、英、日、韩、西、法、德、葡、俄、意、阿、印、越、印尼语共 **15 种语言**。
+
+<p align="center">
+  <img src="./docs/screenshots/zh/03-global-voices-popup.png" alt="覆盖全球 15+ 语种与精选音色" width="100%" />
+</p>
+
+### 拒绝“机器人念碎字幕”，像听播客一样顺耳
+针对外语长视频专门优化了口语重写与时间轴算法：先聚合碎片字幕再做上下文口语改写，并用自适应语速贴合原说话人节奏，写代码、通勤、做家务时闭眼也能无障碍听完。
+
+<p align="center">
+  <img src="./docs/screenshots/zh/04-eyes-free-podcast.png" alt="像听中文播客一样闭眼盲听" width="100%" />
+</p>
+
+### 100% MIT 开源，零中转服务器
+无需注册账号、无会员订阅、无数据埋点。你的全部设置与可选 API Key 只保存在本机浏览器（`chrome.storage.local`），请求直连你所选的 AI 官方接口，绝不经过任何第三方服务器。
+
+<p align="center">
+  <img src="./docs/screenshots/zh/05-private-opensource-colab.png" alt="100% MIT 开源与零中转隐私架构" width="100%" />
+</p>
+
+---
+
+## 推荐搭配方案
+
+| 使用偏好 | 翻译引擎 | 配音引擎 | 特点 |
+| :--- | :--- | :--- | :--- |
+| **零成本开箱即用** | 内置免费翻译 | 微软 Edge 免费神经语音（30 款） | 免填任何 API Key，装完即听 |
+| **中文播客顶配听感** | DeepSeek / 通义千问 / OpenAI / Gemini | **火山豆包 3.0 情感配音**（团子 / 小天） | 极度自然、富有情绪起伏，适合长视频盲听 |
+| **全球其他语种（英/日/韩/欧亚）** | Gemini / OpenAI / Claude | **Gemini 3.8 TTS** 或 **ChatGPT Audio** | 多语种发音地道，无需国内云账号 |
+| **无字幕视频 / 直播秒翻** | 端到端音频直翻 | **Google Gemini 4 Live Translate** | 无需字幕，原声复刻 + 自动静音休眠省流 |
+
+---
 
 <details>
-<summary><b>📸 展开查看更多界面截图（全球语言配置 & Gemini 4 实时同传设置）</b></summary>
-<br/>
-<img src="./docs/screenshots/01-options-global-en.png" alt="EarSub 翻译与多语种设置页" width="100%" />
-<br/><br/>
-<img src="./docs/screenshots/02-live-translate-settings-en.png" alt="EarSub Gemini 4 实时同传设置页" width="100%" />
-</details>
+<summary><strong>🛠️ 开发者指南：源码构建、目录结构与本机 Studio 伴侣</strong></summary>
 
----
+### 环境要求
+- Node.js `>= 20` 与 `pnpm >= 10`
 
-## 一、安装与快速上手
-
-### 方式 1：Chrome 应用商店 *（即将上线）*
-> 审核包（`release/earsub-chrome-extension-v0.1.0.zip`，166 KB）已通过隐私与权限自检，审核通过后将在此放出一键安装链接。
-
-### 方式 2：本地构建加载（1 分钟）
+### 本地编译与测试
 ```bash
 git clone https://github.com/SageWhiteDog/earsub.git
 cd earsub
 pnpm install
-pnpm build
+pnpm typecheck && pnpm test && pnpm build
 ```
-1. 打开 Chrome 输入 `chrome://extensions`，开启右上角 **「开发者模式」**；
-2. 点击 **「加载已解压的扩展程序」**，选择 **`packages/extension/dist`** 文件夹；
-3. 打开任意 YouTube / X / B站视频，点击右上角 **「EarSub 听配音」**（快捷键 `⌘⇧E` / `Ctrl+Shift+E`）即可开始免费盲听！
+编译产物位于 `packages/extension/dist`，在 `chrome://extensions/` 加载即可调试。
 
-### 开启全网「⚡ Gemini 4 实时同传」（无字幕 / 直播）
-1. 点击浏览器右上角 EarSub 图标 → **「打开完整设置」** → 滑到 **第 4 节「Gemini 4 实时同传」**；
-2. 填入你的 Google AI Studio `GEMINI_API_KEY`，点一下 **「一键测试同传握手」**；
-3. 在**任意外语视频或直播网页**按 **`⌘ + Shift + L`**（Windows 为 `Ctrl + Shift + L`）或点弹窗按钮，约 1.8 秒即可听到带原声复刻的实时同传与滚动字幕！
+### 常用工程命令
+- `pnpm package:extension` — 一键编译、执行零隐私路径/密钥自检并打包 `release/earsub-chrome-extension-vX.Y.Z.zip`。
+- `pnpm sync:colab` — 将 `colab/remote_dub_job.py` 的全部优化同步写入 `colab/earsub_colab_studio.ipynb`。
+- `pnpm --filter @earsub/studio start` — 启动可选的本机伴侣服务（`http://127.0.0.1:3456`），用于本机或无头 Colab 批量配音任务调度。
 
----
-
-## 二、☁️ 4 步免费 Google Colab 离线导出配音 MP4
-
-想把 30～60 分钟外语长访谈合成高清配音 MP4 存进 Google Drive，在 iPad（如 Infuse Pro）或手机上离线看？无需在电脑装任何 Python 环境：
-
-1. 点击顶部 **`Open in Colab`** 徽章打开 [colab/earsub_colab_studio.ipynb](./colab/earsub_colab_studio.ipynb)；
-2. 右上角 **「代码执行程序 → 更改运行时类型」**：
-   - 视频自带字幕 + 云端 TTS（Edge / 豆包 / Gemini / ChatGPT）：选普通 **CPU** 即可；
-   - 无字幕需听写或想体验 Qwen3 原声克隆：选免费 **T4 GPU**（28 分钟听写仅约 26 秒）；
-3. （可选，纯免费模式可跳过）点击 Colab 左侧 **🔑 Secrets** 钥匙图标填入 `OPENAI_API_KEY` / `VOLC_API_KEY` / `GEMINI_API_KEY` / `DASHSCOPE_API_KEY` 并打开访问开关；
-4. 在第 1 格粘贴视频链接、选择目标语言与音色 → 按 **`Cmd+F9` / 全部运行** → 弹窗允许挂载你的 Google Drive，2～3 分钟后成品 MP4 直达 `Google Drive / EarSub/`，完成后自动释放虚拟机停表！
-
-> 更多批量队列 `queue.txt`、YouTube cookies 与本地 CLI 玩法详见：[Google Colab 云端配音使用指南](./colab/Google_Colab_A100云端配音使用指南.md)
-
----
-
-## 三、常用开发命令
-
-```bash
-pnpm typecheck           # 全仓 TypeScript 严格检查
-pnpm test                # 运行 @earsub/core 单元测试（Vitest）
-pnpm build               # 构建 core + extension + studio
-pnpm package:extension   # 构建、零隐私自检并打包 Chrome Web Store 上传 ZIP
-pnpm sync:colab          # 从 colab/remote_dub_job.py 一键同步刷新 .ipynb
+### 仓库结构
+```text
+earsub/
+├── packages/
+│   ├── core/        # 字幕解析、短句聚合、多厂商翻译、TTS 合成与 Gemini 4 实时同传协议
+│   ├── extension/   # Chrome MV3 插件（弹窗、模块化设置页、悬浮胶囊、Offscreen AudioWorklet）
+│   └── studio/      # 可选本机伴侣服务与 Colab 云端调度器
+├── colab/           # 一键网页版 Google Colab 笔记本与云端极速配音引擎
+├── scripts/         # 商店打包、隐私扫描与 Colab 同步脚本
+└── docs/            # 中英文实景展示图与文档
 ```
 
+</details>
+
 ---
 
-## 四、交流与反馈
+## 开发路线图（Roadmap）
 
-如果 EarSub 帮你省下了盯字幕的时间，欢迎在右上角点一颗 **⭐ Star**，这是持续维护的最大动力！
+- [x] 字幕口语化重写、2 句极速起播与 LRU 内存自动回收
+- [x] **Gemini 4 实时同传**（`tabCapture` + AudioWorklet + 原声复刻 + 静音自动休眠）
+- [x] 全球 **15+ 语种**自动匹配 + 30 款内置免费 Edge 神经语音
+- [x] Chrome Web Store 全球 9 语种上架提交（审核中）
+- [x] 一键 Google Colab 导出离线高清 MP4 笔记本
+- [ ] Chrome 应用商店正式上线发布
+- [ ] 在 README 嵌入 20 秒原声 vs 配音对比短视频
+- [ ] 多说话人自动分角色配音 & 自定义专业术语表
+- [ ] 适配 Firefox / Safari 浏览器
 
-- 遇到 Bug 或想支持更多网站 / 语言：欢迎提 [GitHub Issue](https://github.com/SageWhiteDog/earsub/issues)；
-- **如果你不想自己折腾 API Key 或 Google Colab，希望有一个开箱即用的云端托管版**：欢迎在 Issue / Discussions 留言告诉我，需求足够多时我会考虑提供可选的免配置云端版（开源插件本体将永久保持 MIT 免费开源）。
+---
 
-## License
+## Star 趋势
 
-[MIT License](./LICENSE)
+<a href="https://star-history.com/#SageWhiteDog/earsub&Date">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=SageWhiteDog/earsub&type=Date&theme=dark" />
+    <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/svg?repos=SageWhiteDog/earsub&type=Date" />
+    <img alt="Star History Chart" src="https://api.star-history.com/svg?repos=SageWhiteDog/earsub&type=Date" width="100%" />
+  </picture>
+</a>
+
+---
+
+## 参与贡献 & 开源协议
+
+欢迎提交 Issue、功能建议、新语种音色预设或 Pull Request！  
+本项目基于 [**MIT License**](./LICENSE) 开源，隐私说明详见 [**PRIVACY.md**](./PRIVACY.md)。

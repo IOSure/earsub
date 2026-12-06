@@ -1,0 +1,14 @@
+{
+  "extName": {
+    "message": "EarSub — Doblaje IA de Videos y Traducción en Vivo (YouTube/X)"
+  },
+  "extDescription": {
+    "message": "Escucha videos de YouTube, X y directos en español con voz natural en 15+ idiomas. Voces gratis y Gemini 4 Live Translate."
+  },
+  "cmdToggleDubbing": {
+    "message": "Activar o desactivar doblaje IA en la pestaña actual"
+  },
+  "cmdToggleLiveTranslate": {
+    "message": "Activar o desactivar Gemini 4 Live Translate en la pestaña actual"
+  }
+}

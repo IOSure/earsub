@@ -1,0 +1,14 @@
+{
+  "extName": {
+    "message": "EarSub — YouTube・X AI吹き替え＆リアルタイム同時通訳"
+  },
+  "extDescription": {
+    "message": "海外のYouTube動画やX・ライブ配信を15言語以上の自然な日本語音声に吹き替え。無料音声とGemini 4同時通訳に対応。"
+  },
+  "cmdToggleDubbing": {
+    "message": "現在のタブでAI動画吹き替えを切り替え"
+  },
+  "cmdToggleLiveTranslate": {
+    "message": "現在のタブでGemini 4リアルタイム同時通訳を切り替え"
+  }
+}

@@ -1,9 +1,9 @@
 {
   "extName": {
-    "message": "EarSub — Eyes-Free AI Video Dubbing & Live Translate"
+    "message": "EarSub — AI Video Dubbing & Live Translate for YouTube & X"
   },
   "extDescription": {
-    "message": "Open-source AI video dubbing in 15+ languages & Gemini 4 Live Translate (Cmd+Shift+L). Free Edge voices, Gemini, ChatGPT, or Doubao."
+    "message": "Turn foreign YouTube videos, X clips & livestreams into natural podcasts in 15+ languages. Free voices & Gemini 4 Live Translate."
   },
   "cmdToggleDubbing": {
     "message": "Toggle AI video dubbing on the active tab"
