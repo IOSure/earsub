@@ -1,0 +1,19 @@
+{
+  "name": "earsub-monorepo",
+  "version": "0.1.0",
+  "private": true,
+  "description": "EarSub (耳译) — Open-source blind-listening AI dubbing for foreign videos",
+  "license": "MIT",
+  "scripts": {
+    "build": "pnpm --filter @earsub/core build && pnpm --filter @earsub/extension build && pnpm --filter @earsub/studio build",
+    "dev": "pnpm --filter @earsub/extension dev",
+    "package:extension": "pnpm build && node scripts/package-extension.mjs",
+    "sync:colab": "python3 scripts/sync-colab-notebook.py",
+    "studio": "pnpm --filter @earsub/core build && pnpm --filter @earsub/studio build && pnpm --filter @earsub/studio start",
+    "test": "pnpm --filter @earsub/core test",
+    "typecheck": "pnpm --filter @earsub/core build && pnpm --filter @earsub/extension typecheck && pnpm --filter @earsub/studio typecheck"
+  },
+  "devDependencies": {
+    "typescript": "^5.8.2"
+  }
+}

@@ -1,0 +1,20 @@
+node_modules/
+dist/
+release/
+*.zip
+.DS_Store
+.env
+.env.local
+coverage/
+
+# Local personal lists, audition samples, and private handoff notes
+x_bookmarks_long_videos.*
+待配音_*.md
+项目现状与开发交接文档.md
+试听对比_*/
+
+# Separate local Colab utilities / experiments (kept locally, excluded from EarSub open-source repo)
+colab/sakura/
+colab/sakura_llm_api_colab.ipynb
+colab/minimax_h3_video_colab.ipynb
+colab/earsub_voice_audition_colab.ipynb

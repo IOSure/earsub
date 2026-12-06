@@ -1,0 +1,14 @@
+{
+  "extName": {
+    "message": "EarSub（耳译）— 全球外语视频盲听配音 & Gemini 4 实时同传"
+  },
+  "extDescription": {
+    "message": "开源多语种视频盲听配音套件：支持 15+ 语言免费/大模型配音（豆包/Gemini/ChatGPT/Edge）及全网无字幕 Gemini 4 实时同传。"
+  },
+  "cmdToggleDubbing": {
+    "message": "开启或关闭当前视频中文配音"
+  },
+  "cmdToggleLiveTranslate": {
+    "message": "开启或关闭当前网页 Gemini 4 实时同传（支持无字幕/直播）"
+  }
+}
