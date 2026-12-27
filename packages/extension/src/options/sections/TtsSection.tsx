@@ -238,7 +238,7 @@ export function TtsSection({
           ? t.previewViaOpenai
           : res.provider === 'gemini'
             ? t.previewViaGemini
-            : t.previewViaEdge;
+            : `${t.previewViaEdge} · ${settings.freeTts.edgeVoice}`;
 
     setVoiceTest({ status: 'playing', message: providerMsg, latencyMs: res.latencyMs });
 
@@ -1061,6 +1061,13 @@ export function TtsSection({
           value={previewText}
           onChange={(e) => onPreviewTextChange(e.target.value)}
         />
+        {voiceTest.status === 'loading' && (
+          <div className="test-result" style={{ background: 'var(--bg-subtle)', color: 'var(--ink-secondary)' }}>
+            <div className="test-result-meta">
+              <span>{t.synthesizing}</span>
+            </div>
+          </div>
+        )}
         {voiceTest.status !== 'idle' && voiceTest.status !== 'loading' && (
           <div
             className={`test-result ${

@@ -5,6 +5,7 @@ import {
   bytesToBase64,
   estimateGeminiLiveTranslateCost,
   resolveGeminiLiveApiKey,
+  synthesizeWithEdgeTts,
   type EarSubSettings,
 } from '@earsub/core';
 import {
@@ -45,11 +46,19 @@ interface OffscreenTestConnectionMessage {
   settings: EarSubSettings;
 }
 
+interface OffscreenSynthesizeEdgeMessage {
+  target: 'offscreen';
+  type: 'OFFSCREEN_SYNTHESIZE_EDGE';
+  text: string;
+  voice: string;
+}
+
 type OffscreenInboundMessage =
   | OffscreenStartMessage
   | OffscreenStopMessage
   | OffscreenUpdateSettingsMessage
-  | OffscreenTestConnectionMessage;
+  | OffscreenTestConnectionMessage
+  | OffscreenSynthesizeEdgeMessage;
 
 function trimRollingCaption(raw: string, maxChars = 54): string {
   const clean = raw.replace(/\s+/g, ' ').trim();
@@ -862,6 +871,23 @@ chrome.runtime.onMessage.addListener(
     if (message.type === 'OFFSCREEN_TEST_LIVE_CONNECTION') {
       testGeminiLiveConnection(message.settings)
         .then((res) => sendResponse(res))
+        .catch((err: unknown) =>
+          sendResponse({ ok: false, error: err instanceof Error ? err.message : String(err) }),
+        );
+      return true;
+    }
+
+    if (message.type === 'OFFSCREEN_SYNTHESIZE_EDGE') {
+      synthesizeWithEdgeTts({ text: message.text, voice: message.voice })
+        .then((audio) =>
+          sendResponse({
+            ok: true,
+            audioBase64: bytesToBase64(audio.audioBytes),
+            mimeType: audio.mimeType,
+            provider: audio.provider,
+            latencyMs: audio.latencyMs,
+          }),
+        )
         .catch((err: unknown) =>
           sendResponse({ ok: false, error: err instanceof Error ? err.message : String(err) }),
         );

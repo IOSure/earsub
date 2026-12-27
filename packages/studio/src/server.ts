@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
+import { bytesToBase64, synthesizeWithEdgeTts } from '@earsub/core';
 import { detectEnvironment } from './env.js';
 import { StudioManager, type CreateJobInput, type QuickTranscribeInput } from './pipeline.js';
 import { renderStudioHtml } from './webUi.js';
@@ -117,6 +118,26 @@ const server = http.createServer(async (req, res) => {
 
     if (req.method === 'GET' && pathname === '/api/jobs') {
       sendJson(res, 200, manager.listJobs());
+      return;
+    }
+
+    if (req.method === 'POST' && pathname === '/api/tts/edge') {
+      const body = await readJsonBody<{ text?: string; voice?: string }>(req);
+      const text = String(body.text || '').trim();
+      const voice = String(body.voice || 'zh-CN-XiaoxiaoNeural').trim() || 'zh-CN-XiaoxiaoNeural';
+      if (!text) {
+        sendJson(res, 400, { ok: false, error: 'Missing text for Edge TTS.' });
+        return;
+      }
+      const audio = await synthesizeWithEdgeTts({ text, voice });
+      sendJson(res, 200, {
+        ok: true,
+        audioBase64: bytesToBase64(audio.audioBytes),
+        mimeType: audio.mimeType,
+        provider: audio.provider,
+        voice,
+        latencyMs: audio.latencyMs,
+      });
       return;
     }
 

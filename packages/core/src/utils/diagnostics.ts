@@ -150,6 +150,26 @@ export function diagnoseError(err: unknown): DiagnosticAdvice {
     };
   }
 
+  if (
+    lower.includes('chrome_model_needs_download') ||
+    lower.includes('chrome built-in translator') ||
+    lower.includes('chrome 内置 translator') ||
+    lower.includes('chrome 本地翻译') ||
+    lower.includes('notallowederror')
+  ) {
+    return {
+      category: 'unknown',
+      fatalForBatch: true,
+      titleZh: 'Chrome 本地离线翻译尚未就绪或需先下载语言包',
+      titleEn: 'Chrome Built-in Translator is not ready yet',
+      actionZh:
+        '请打开插件「设置」第 1 节，点击「下载 / 预热语言包」完成首次下载；若当前浏览器不支持（需 Chrome 138+），可切换回「免费机翻（自动切换）」或「自带大模型 API」。',
+      actionEn:
+        'Open EarSub Settings Section 1 and click "Download / Warm Up Pack" once, or switch to "Free Auto-Switch" / "Bring Your Own LLM" if your browser does not support Chrome 138+ Translator API.',
+      rawSanitized,
+    };
+  }
+
   if (lower.includes('http 429') || lower.includes('rate limit') || lower.includes('too many requests')) {
     return {
       category: 'rate-limit',

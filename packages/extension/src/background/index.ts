@@ -2,7 +2,9 @@ import {
   buildGeminiLiveTranslateSetupMessage,
   buildGeminiLiveTranslateWsUrl,
   bytesToBase64,
+  getTargetLanguageInfo,
   queryVoiceCloneStatus,
+  randomUuid,
   resolveGeminiLiveApiKey,
   synthesizeSpeech,
   translateTexts,
@@ -27,6 +29,172 @@ const OFFSCREEN_DOCUMENT_PATH = 'offscreen.html';
 
 let currentLiveState: LiveTranslateStateSnapshot = { ...IDLE_LIVE_TRANSLATE_STATE };
 let creatingOffscreen: Promise<void> | null = null;
+let activeEdgeTtsRequests = 0;
+let edgeMuidEnsured = false;
+let studioEdgeOfflineUntil = 0;
+
+async function synthesizeEdgeViaStudio(
+  text: string,
+  voice: string,
+  studioUrl?: string,
+  ignoreCooldown = false,
+): Promise<{ audioBase64: string; mimeType: string; latencyMs: number }> {
+  if (!ignoreCooldown && Date.now() < studioEdgeOfflineUntil) {
+    throw new Error('STUDIO_OFFLINE');
+  }
+
+  const studioBase = (studioUrl || 'http://127.0.0.1:3456').replace(/\/+$/, '');
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 14000);
+  try {
+    const res = await fetch(`${studioBase}/api/tts/edge`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text, voice }),
+      signal: controller.signal,
+    });
+    const data = (await res.json().catch(() => null)) as
+      | {
+          ok?: boolean;
+          audioBase64?: string;
+          mimeType?: string;
+          latencyMs?: number;
+          error?: string;
+        }
+      | null;
+
+    if (!res.ok || !data?.ok || !data.audioBase64) {
+      throw new Error(data?.error || `Studio Edge TTS HTTP ${res.status}`);
+    }
+
+    studioEdgeOfflineUntil = 0;
+    return {
+      audioBase64: data.audioBase64,
+      mimeType: data.mimeType || 'audio/mpeg',
+      latencyMs: data.latencyMs ?? 0,
+    };
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
+    if (
+      msg === 'STUDIO_OFFLINE' ||
+      msg.toLowerCase().includes('failed to fetch') ||
+      msg.toLowerCase().includes('networkerror') ||
+      msg.toLowerCase().includes('abort')
+    ) {
+      studioEdgeOfflineUntil = Date.now() + 15_000;
+      throw new Error('STUDIO_OFFLINE');
+    }
+    throw err;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function ensureEdgeMuidCookie(): Promise<void> {
+  if (edgeMuidEnsured) return;
+  let muid = '';
+  if (chrome.cookies?.get && chrome.cookies?.set) {
+    try {
+      const existing = await chrome.cookies.get({
+        url: 'https://speech.platform.bing.com/',
+        name: 'muid',
+      });
+      if (existing?.value) {
+        muid = existing.value;
+      } else {
+        muid = randomUuid().replace(/-/g, '').toUpperCase();
+        await chrome.cookies.set({
+          url: 'https://speech.platform.bing.com/',
+          name: 'muid',
+          value: muid,
+          path: '/',
+          secure: true,
+          sameSite: 'no_restriction',
+          expirationDate: Math.floor(Date.now() / 1000) + 86400 * 30,
+        });
+      }
+    } catch {
+      // Fall through to session DNR fallback below
+    }
+  }
+
+  if (!muid) {
+    muid = randomUuid().replace(/-/g, '').toUpperCase();
+  }
+
+  // Belt-and-suspenders: also try attaching muid via an isolated session DNR rule
+  // so it works even if third-party cookies are restricted, without risking static Rule #1.
+  if (chrome.declarativeNetRequest?.updateSessionRules) {
+    try {
+      await chrome.declarativeNetRequest.updateSessionRules({
+        removeRuleIds: [9002],
+        addRules: [
+          {
+            id: 9002,
+            priority: 2,
+            action: {
+              type: chrome.declarativeNetRequest.RuleActionType.MODIFY_HEADERS,
+              requestHeaders: [
+                {
+                  header: 'Cookie',
+                  operation: chrome.declarativeNetRequest.HeaderOperation.SET,
+                  value: `muid=${muid};`,
+                },
+              ],
+            },
+            condition: {
+              urlFilter: '||speech.platform.bing.com/',
+              resourceTypes: [
+                chrome.declarativeNetRequest.ResourceType.WEBSOCKET,
+                chrome.declarativeNetRequest.ResourceType.XMLHTTPREQUEST,
+              ],
+            },
+          },
+        ],
+      });
+    } catch {
+      // Ignore if Chrome rejects Cookie set in DNR; chrome.cookies.set above handles it
+    }
+  }
+
+  edgeMuidEnsured = true;
+}
+
+async function synthesizeEdgeViaOffscreen(
+  text: string,
+  voice: string,
+): Promise<{ audioBase64: string; mimeType: string; latencyMs: number }> {
+  await ensureEdgeMuidCookie();
+  await ensureOffscreenDocument();
+  activeEdgeTtsRequests += 1;
+  try {
+    const resp = (await chrome.runtime.sendMessage({
+      target: 'offscreen',
+      type: 'OFFSCREEN_SYNTHESIZE_EDGE',
+      text,
+      voice,
+    })) as
+      | {
+          ok?: boolean;
+          audioBase64?: string;
+          mimeType?: string;
+          latencyMs?: number;
+          error?: string;
+        }
+      | undefined;
+
+    if (!resp?.ok || !resp.audioBase64) {
+      throw new Error(resp?.error || 'Offscreen Edge TTS failed.');
+    }
+    return {
+      audioBase64: resp.audioBase64,
+      mimeType: resp.mimeType || 'audio/mpeg',
+      latencyMs: resp.latencyMs ?? 0,
+    };
+  } finally {
+    activeEdgeTtsRequests = Math.max(0, activeEdgeTtsRequests - 1);
+  }
+}
 
 function isLiveActiveStatus(status: LiveTranslateStateSnapshot['status']): boolean {
   return (
@@ -76,6 +244,7 @@ async function ensureOffscreenDocument(): Promise<void> {
 }
 
 async function closeOffscreenDocumentSafely(): Promise<void> {
+  if (activeEdgeTtsRequests > 0) return;
   try {
     if (await hasOffscreenDocument()) {
       await chrome.offscreen.closeDocument();
@@ -598,6 +767,55 @@ async function handleMessage(
       }
 
       try {
+        if (settings.ttsMode === 'free') {
+          const langInfo = getTargetLanguageInfo(settings.targetLanguage);
+          const edgeVoice = settings.freeTts.edgeVoice || langInfo.defaultEdgeVoice;
+
+          // 1. Prefer local EarSub Studio Edge TTS relay when running (bypasses Chrome WS Origin/Cookie restrictions)
+          let studioErrMsg = '';
+          try {
+            const studioAudio = await synthesizeEdgeViaStudio(
+              text,
+              edgeVoice,
+              settings.studio?.studioUrl,
+              Boolean(message.settingsOverride && !sender.tab),
+            );
+            const res: SynthesizeSegmentResponse = {
+              ok: true,
+              audioBase64: studioAudio.audioBase64,
+              mimeType: studioAudio.mimeType,
+              provider: 'edge',
+              latencyMs: studioAudio.latencyMs,
+            };
+            return res;
+          } catch (studioErr) {
+            studioErrMsg = studioErr instanceof Error ? studioErr.message : String(studioErr);
+          }
+
+          // 2. Fallback to Chrome offscreen direct Edge WebSocket
+          if (chrome.offscreen) {
+            try {
+              const offscreenAudio = await synthesizeEdgeViaOffscreen(text, edgeVoice);
+              const res: SynthesizeSegmentResponse = {
+                ok: true,
+                audioBase64: offscreenAudio.audioBase64,
+                mimeType: offscreenAudio.mimeType,
+                provider: 'edge',
+                latencyMs: offscreenAudio.latencyMs,
+              };
+              return res;
+            } catch (directErr) {
+              const directMsg = directErr instanceof Error ? directErr.message : String(directErr);
+              if (studioErrMsg === 'STUDIO_OFFLINE') {
+                throw new Error(
+                  `Chrome 直连 Edge 语音被拦截（${directMsg}）。请在本机启动 EarSub Studio（node packages/studio/dist/server.js）后即可使用全部微软 Edge 音色。`,
+                );
+              }
+              throw new Error(`${studioErrMsg} | ${directMsg}`);
+            }
+          }
+        }
+
         const audio = await synthesizeSpeech({ text, settings });
         const res: SynthesizeSegmentResponse = {
           ok: true,

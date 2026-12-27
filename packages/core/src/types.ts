@@ -17,7 +17,11 @@ export type TargetLanguage =
   | 'vi-VN'
   | 'id-ID';
 
-export type TranslatorMode = 'free' | 'openai';
+export type TranslatorMode = 'free' | 'chrome' | 'openai';
+
+export interface FreeTranslatorConfig {
+  preferChromeLocal: boolean; // In free mode, prefer Chrome Built-in Local Translator when available
+}
 export type LlmApiProtocol = 'openai' | 'anthropic';
 export type TtsMode = 'free' | 'volcengine' | 'openai' | 'gemini';
 export type VolcengineApiVersion = 'v3' | 'v1';
@@ -149,6 +153,7 @@ export interface EarSubSettings {
   uiLanguage: UiLanguage;
   targetLanguage: TargetLanguage;
   translatorMode: TranslatorMode;
+  freeTranslator: FreeTranslatorConfig;
   ttsMode: TtsMode;
   llm: LlmConfig;
   volcengine: VolcengineTtsConfig;
@@ -244,6 +249,9 @@ export const DEFAULT_SETTINGS: EarSubSettings = {
   uiLanguage: 'auto',
   targetLanguage: 'zh-CN',
   translatorMode: 'free',
+  freeTranslator: {
+    preferChromeLocal: true,
+  },
   ttsMode: 'free',
   llm: {
     presetId: 'openai',

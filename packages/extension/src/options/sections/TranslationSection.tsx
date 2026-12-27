@@ -1,5 +1,12 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { LLM_PRESETS } from '@earsub/core';
+import {
+  checkChromeTranslatorAvailability,
+  isChromeTranslatorSupported,
+  prepareChromeTranslatorPair,
+  translateWithChromeLocal,
+  type ChromeAiAvailability,
+} from '../../shared/chromeTranslator.js';
 import { sendBackgroundMessage, type TranslateBatchResponse } from '../../shared/messages.js';
 import {
   CUSTOM_MODEL_SENTINEL,
@@ -21,6 +28,16 @@ interface TranslateTestState {
   error?: string;
 }
 
+interface ChromeStatusState {
+  supported: boolean;
+  availability: ChromeAiAvailability;
+  sourceLanguage: string;
+  targetLanguage: string;
+  downloading: boolean;
+  progressPct: number | null;
+  error?: string;
+}
+
 export function TranslationSection({
   settings,
   updateSettings,
@@ -39,6 +56,31 @@ export function TranslationSection({
   );
   const [showLlmKey, setShowLlmKey] = useState(false);
   const [translateTest, setTranslateTest] = useState<TranslateTestState>({ status: 'idle' });
+  const [chromeStatus, setChromeStatus] = useState<ChromeStatusState>({
+    supported: isChromeTranslatorSupported(),
+    availability: 'unavailable',
+    sourceLanguage: settings.targetLanguage.startsWith('en') ? 'zh-Hans' : 'en',
+    targetLanguage: settings.targetLanguage,
+    downloading: false,
+    progressPct: null,
+  });
+
+  const probeSourceLang = settings.targetLanguage.startsWith('en') ? 'zh-Hans' : 'en';
+
+  const refreshChromeAvailability = async () => {
+    const res = await checkChromeTranslatorAvailability(settings.targetLanguage, probeSourceLang);
+    setChromeStatus((prev) => ({
+      ...prev,
+      supported: res.supported,
+      availability: res.availability,
+      sourceLanguage: res.sourceLanguage,
+      targetLanguage: res.targetLanguage,
+    }));
+  };
+
+  useEffect(() => {
+    void refreshChromeAvailability();
+  }, [settings.targetLanguage, settings.translatorMode]);
 
   const dropdownModelValue = useCustomModelInput
     ? CUSTOM_MODEL_SENTINEL
@@ -74,9 +116,81 @@ export function TranslationSection({
     }));
   };
 
+  const handlePrepareChromePack = async () => {
+    setChromeStatus((prev) => ({ ...prev, downloading: true, progressPct: 0, error: undefined }));
+    try {
+      await prepareChromeTranslatorPair({
+        targetLanguage: settings.targetLanguage,
+        sourceLanguage: probeSourceLang,
+        onProgress: (pct) => {
+          setChromeStatus((prev) => ({ ...prev, progressPct: pct }));
+        },
+      });
+      await refreshChromeAvailability();
+      setChromeStatus((prev) => ({ ...prev, downloading: false, progressPct: 100 }));
+    } catch (err) {
+      setChromeStatus((prev) => ({
+        ...prev,
+        downloading: false,
+        progressPct: null,
+        error: err instanceof Error ? err.message : String(err),
+      }));
+    }
+  };
+
   const handleTestTranslation = async () => {
     const input = sampleSource.trim();
     if (!input) return;
+
+    const preferChromeLocal = settings.freeTranslator?.preferChromeLocal !== false;
+
+    if (settings.translatorMode === 'chrome') {
+      setTranslateTest({ status: 'loading' });
+      try {
+        const localRes = await translateWithChromeLocal({
+          texts: [input],
+          targetLanguage: settings.targetLanguage,
+          allowDownload: true,
+          onProgress: (pct) => {
+            setChromeStatus((prev) => ({ ...prev, downloading: pct < 100, progressPct: pct }));
+          },
+        });
+        void refreshChromeAvailability();
+        setTranslateTest({
+          status: 'ok',
+          output: localRes.translatedTexts[0] ?? '',
+          provider: `${t.transModeChrome} (${localRes.sourceLanguage} → ${localRes.targetLanguage})`,
+          latencyMs: localRes.latencyMs,
+        });
+      } catch (err) {
+        setTranslateTest({
+          status: 'err',
+          error: err instanceof Error ? err.message : String(err),
+        });
+      }
+      return;
+    }
+
+    if (settings.translatorMode === 'free' && preferChromeLocal && isChromeTranslatorSupported()) {
+      setTranslateTest({ status: 'loading' });
+      try {
+        const localRes = await translateWithChromeLocal({
+          texts: [input],
+          targetLanguage: settings.targetLanguage,
+          allowDownload: false,
+        });
+        setTranslateTest({
+          status: 'ok',
+          output: localRes.translatedTexts[0] ?? '',
+          provider: `${t.transModeChrome} (${localRes.sourceLanguage} → ${localRes.targetLanguage})`,
+          latencyMs: localRes.latencyMs,
+        });
+        return;
+      } catch {
+        // Fall through seamlessly to online free endpoints (Edge Direct / Google / MyMemory)
+      }
+    }
+
     if (settings.translatorMode === 'openai' && settings.llm.baseUrl) {
       await ensureOriginPermissionIfNeeded(settings.llm.baseUrl);
     }
@@ -89,6 +203,26 @@ export function TranslationSection({
     });
 
     if (!res.ok) {
+      // In free auto-switch mode, if all online endpoints failed, fall back to Chrome local (user gesture is active here!)
+      if (settings.translatorMode === 'free' && isChromeTranslatorSupported()) {
+        try {
+          const localRes = await translateWithChromeLocal({
+            texts: [input],
+            targetLanguage: settings.targetLanguage,
+            allowDownload: true,
+          });
+          void refreshChromeAvailability();
+          setTranslateTest({
+            status: 'ok',
+            output: localRes.translatedTexts[0] ?? '',
+            provider: `${t.transModeChrome} (${localRes.sourceLanguage} → ${localRes.targetLanguage})`,
+            latencyMs: localRes.latencyMs,
+          });
+          return;
+        } catch {
+          // Keep original online error below
+        }
+      }
       setTranslateTest({ status: 'err', error: res.error });
       return;
     }
@@ -101,6 +235,32 @@ export function TranslationSection({
     });
   };
 
+  const chromePillClass =
+    chromeStatus.availability === 'available'
+      ? 'pill-teal'
+      : chromeStatus.supported &&
+          (chromeStatus.availability === 'downloadable' ||
+            chromeStatus.availability === 'downloading')
+        ? 'pill-amber'
+        : 'pill-neutral';
+
+  const chromeStatusText = !chromeStatus.supported
+    ? t.chromeStatusUnsupported
+    : chromeStatus.downloading
+      ? `${t.chromeDownloadingBtn}${chromeStatus.progressPct !== null ? ` (${chromeStatus.progressPct}%)` : '...'}`
+      : chromeStatus.availability === 'available'
+        ? `${t.chromeStatusReady} (${chromeStatus.sourceLanguage} → ${chromeStatus.targetLanguage})`
+        : chromeStatus.availability === 'downloading'
+          ? t.chromeStatusDownloading
+          : chromeStatus.availability === 'downloadable'
+            ? `${t.chromeStatusDownloadable} (${chromeStatus.sourceLanguage} → ${chromeStatus.targetLanguage})`
+            : t.chromeStatusUnsupported;
+
+  const canDownloadChromePack =
+    chromeStatus.supported &&
+    chromeStatus.availability !== 'available' &&
+    chromeStatus.availability !== 'unavailable';
+
   return (
     <section className="card">
       <div className="card-header">
@@ -108,7 +268,7 @@ export function TranslationSection({
         <p className="card-desc">{t.sectionTranslationDesc}</p>
       </div>
 
-      <div className="segment-grid cols-2">
+      <div className="segment-grid cols-3">
         <button
           type="button"
           className={`segment-btn ${settings.translatorMode === 'free' ? 'active' : ''}`}
@@ -116,6 +276,14 @@ export function TranslationSection({
         >
           <span className="segment-btn-title">{t.transModeFree}</span>
           <span className="segment-btn-hint">{t.transModeFreeHint}</span>
+        </button>
+        <button
+          type="button"
+          className={`segment-btn ${settings.translatorMode === 'chrome' ? 'active' : ''}`}
+          onClick={() => updateSettings((p) => ({ ...p, translatorMode: 'chrome' }))}
+        >
+          <span className="segment-btn-title">{t.transModeChrome}</span>
+          <span className="segment-btn-hint">{t.transModeChromeHint}</span>
         </button>
         <button
           type="button"
@@ -127,9 +295,87 @@ export function TranslationSection({
         </button>
       </div>
 
-      {settings.translatorMode === 'free' ? (
-        <div className="notice-box">{t.freeTransNote}</div>
-      ) : (
+      {settings.translatorMode === 'free' && (
+        <div className="field-stack">
+          <div className="notice-box">{t.freeTransNote}</div>
+
+          <label className="toggle-row">
+            <div>
+              <div className="field-label">{t.freePreferChromeLabel}</div>
+              <p className="field-hint">{t.freePreferChromeHint}</p>
+            </div>
+            <input
+              type="checkbox"
+              checked={settings.freeTranslator?.preferChromeLocal !== false}
+              onChange={(e) =>
+                updateSettings((p) => ({
+                  ...p,
+                  freeTranslator: {
+                    ...(p.freeTranslator ?? { preferChromeLocal: true }),
+                    preferChromeLocal: e.target.checked,
+                  },
+                }))
+              }
+            />
+          </label>
+
+          <div className="field-label-row" style={{ flexWrap: 'wrap', gap: 8 }}>
+            <span className={`pill ${chromePillClass}`}>
+              <span className="status-dot" />
+              {chromeStatusText}
+            </span>
+            {canDownloadChromePack && (
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                disabled={chromeStatus.downloading}
+                onClick={handlePrepareChromePack}
+              >
+                {chromeStatus.downloading
+                  ? `${t.chromeDownloadingBtn}${chromeStatus.progressPct !== null ? ` ${chromeStatus.progressPct}%` : '...'}`
+                  : t.chromeDownloadBtn}
+              </button>
+            )}
+          </div>
+          {chromeStatus.error && (
+            <div className="test-result err" style={{ fontSize: 12 }}>
+              {chromeStatus.error}
+            </div>
+          )}
+        </div>
+      )}
+
+      {settings.translatorMode === 'chrome' && (
+        <div className="field-stack">
+          <div className="notice-box">{t.chromeNote}</div>
+
+          <div className="field-label-row" style={{ flexWrap: 'wrap', gap: 8 }}>
+            <span className={`pill ${chromePillClass}`}>
+              <span className="status-dot" />
+              {chromeStatusText}
+            </span>
+            {chromeStatus.supported && chromeStatus.availability !== 'unavailable' && (
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                disabled={chromeStatus.downloading}
+                onClick={handlePrepareChromePack}
+              >
+                {chromeStatus.downloading
+                  ? `${t.chromeDownloadingBtn}${chromeStatus.progressPct !== null ? ` ${chromeStatus.progressPct}%` : '...'}`
+                  : t.chromeDownloadBtn}
+              </button>
+            )}
+          </div>
+          {chromeStatus.error && (
+            <div className="test-result err" style={{ fontSize: 12 }}>
+              {chromeStatus.error}
+            </div>
+          )}
+        </div>
+      )}
+
+      {settings.translatorMode === 'openai' && (
         <div className="field-stack">
           <div className="field">
             <div className="field-label-row">

@@ -40,7 +40,7 @@ function parseRawYouTubeCaptions(raw: string): SubtitleCue[] {
   if (trimmed.startsWith('WEBVTT') || trimmed.includes('-->')) {
     return parseVttOrSrt(trimmed);
   }
-  if (trimmed.includes('<text')) {
+  if (trimmed.includes('<text') || trimmed.includes('<p ') || trimmed.includes('<timedtext')) {
     return parseYouTubeXml(trimmed);
   }
   return [];

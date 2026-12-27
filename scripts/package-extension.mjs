@@ -91,7 +91,7 @@ const zipName = `earsub-chrome-extension-v${version}.zip`;
 const zipPath = path.join(releaseDir, zipName);
 if (fs.existsSync(zipPath)) fs.unlinkSync(zipPath);
 
-execFileSync('zip', ['-rq', zipPath, '.'], { cwd: extDistDir });
+execFileSync('zip', ['-rq', zipPath, '.', '-x', '_metadata/*', '_metadata/**'], { cwd: extDistDir });
 const zipSize = fs.statSync(zipPath).size;
 
 console.log(`✅ Chrome Web Store package built and audited:`);

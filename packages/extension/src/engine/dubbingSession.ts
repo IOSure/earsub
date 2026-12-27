@@ -17,6 +17,11 @@ import {
   type TranslateBatchResponse,
 } from '../shared/messages.js';
 import { resolveLocale } from '../shared/i18n.js';
+import {
+  isChromeTranslatorSupported,
+  prepareChromeTranslatorPair,
+  translateWithChromeLocal,
+} from '../shared/chromeTranslator.js';
 import { speakWithWebSpeech, stopWebSpeech } from '../shared/webSpeech.js';
 
 export type DubbingStatus =
@@ -36,6 +41,7 @@ export interface DubbingStateSnapshot {
   activeCaption: string;
   activeRate: number;
   providerLabel?: string;
+  edgeFallbackError?: string;
   segmentCount: number;
   currentSegmentIndex: number;
   sessionTokens?: number;
@@ -75,7 +81,9 @@ function buildCacheFingerprint(videoKey: string, settings: EarSubSettings): stri
   const transKey =
     settings.translatorMode === 'openai'
       ? `${settings.llm.presetId}:${settings.llm.model}`
-      : 'free';
+      : settings.translatorMode === 'chrome'
+        ? 'chrome'
+        : `free:${settings.freeTranslator?.preferChromeLocal !== false ? 'local' : 'online'}`;
   return `${videoKey}|${settings.targetLanguage}|${transKey}|${settings.ttsMode}:${voiceKey}`;
 }
 
@@ -159,6 +167,8 @@ export class DubbingSession {
   private translatingIds = new Set<number>();
   private synthesizingIds = new Set<number>();
   private activeTtsWorkers = 0;
+  private consecutiveTranslateFailures = 0;
+  private sourceLanguageHint?: string;
 
   private audioEl: HTMLAudioElement | null = null;
   private speakingSegmentId = -1;
@@ -247,6 +257,22 @@ export class DubbingSession {
     this.audioEl.volume = this.settings.playback.dubVolume;
     this.audioEl.preservesPitch = true;
 
+    // Warm up Chrome local Translator inside the user gesture window when enabled
+    const shouldWarmChrome =
+      isChromeTranslatorSupported() &&
+      (this.settings.translatorMode === 'chrome' ||
+        (this.settings.translatorMode === 'free' &&
+          this.settings.freeTranslator?.preferChromeLocal !== false));
+    if (shouldWarmChrome) {
+      const defaultSrc = this.settings.targetLanguage.startsWith('en') ? 'zh-Hans' : 'en';
+      void prepareChromeTranslatorPair({
+        targetLanguage: this.settings.targetLanguage,
+        sourceLanguage: defaultSrc,
+      }).catch(() => {
+        // Non-blocking warm-up; errors are handled during actual translation
+      });
+    }
+
     this.savedOriginalVolume = this.video.volume;
     this.savedOriginalMuted = this.video.muted;
     const wasPlaying = !this.video.paused;
@@ -303,6 +329,7 @@ export class DubbingSession {
           return;
         }
         extractedCues = extracted.cues;
+        this.sourceLanguageHint = extracted.sourceLanguage;
       }
 
       const merged = mergeSubtitleCues(extractedCues);
@@ -325,6 +352,7 @@ export class DubbingSession {
     this.lastTriggeredSegmentId = -1;
     this.lastTriggeredIndex = -1;
     this.lastTickTime = this.video.currentTime;
+    this.consecutiveTranslateFailures = 0;
 
     this.emit({
       status: 'buffering',
@@ -614,7 +642,7 @@ export class DubbingSession {
   private async ensureSegmentReady(startIndex: number): Promise<void> {
     if (!this.cache || startIndex < 0 || startIndex >= this.segments.length) return;
     // Fast 2-sentence startup batch cuts time-to-first-audio by 2-3x while full batch prefetches in parallel
-    await this.translateBatchStartingAt(startIndex, STARTUP_BATCH_SIZE);
+    await this.translateBatchStartingAt(startIndex, STARTUP_BATCH_SIZE, true);
     if (!this.active) return;
     // Kick off background lookahead translation + 2nd segment synthesis while awaiting 1st segment audio
     this.schedulePrefetch();
@@ -640,7 +668,16 @@ export class DubbingSession {
       this.translateBatchStartingAt(untranslatedIdx)
         .then(() => this.schedulePrefetch())
         .catch((err) => {
-          console.warn('[EarSub] Prefetch translation warning:', err);
+          console.warn('[EarSub] Prefetch translation error:', err);
+          if (!this.active) return;
+          const diag = diagnoseError(err);
+          this.stop();
+          this.emit({
+            status: 'error',
+            detail: diag.rawSanitized,
+            diagnostic: diag,
+            activeCaption: '',
+          });
         });
     }
 
@@ -669,6 +706,7 @@ export class DubbingSession {
   private async translateBatchStartingAt(
     startIndex: number,
     maxBatchSize = TRANSLATE_BATCH_SIZE,
+    throwOnError = false,
   ): Promise<void> {
     if (!this.cache) return;
     const batch: MergedSegment[] = [];
@@ -682,25 +720,91 @@ export class DubbingSession {
 
     for (const seg of batch) this.translatingIds.add(seg.id);
     try {
+      const sourceTexts = batch.map((s) => s.sourceText);
+      const mode = this.settings.translatorMode;
+      const preferChromeLocal = this.settings.freeTranslator?.preferChromeLocal !== false;
+
+      // Mode 1: Explicit Chrome Built-in Local Translator
+      if (mode === 'chrome') {
+        try {
+          const localRes = await translateWithChromeLocal({
+            texts: sourceTexts,
+            targetLanguage: this.settings.targetLanguage,
+            sourceLanguageHint: this.sourceLanguageHint,
+            allowDownload: throwOnError,
+          });
+          this.consecutiveTranslateFailures = 0;
+          batch.forEach((seg, idx) => {
+            this.cache?.translations.set(seg.id, localRes.translatedTexts[idx] || seg.sourceText);
+          });
+          return;
+        } catch (err) {
+          this.consecutiveTranslateFailures += 1;
+          const msg = err instanceof Error ? err.message : String(err);
+          if (throwOnError || this.consecutiveTranslateFailures >= 2) {
+            throw new Error(msg);
+          }
+          return;
+        }
+      }
+
+      // Mode 2 (Free auto-switch): Prefer Chrome local when already downloaded & ready
+      if (mode === 'free' && preferChromeLocal && isChromeTranslatorSupported()) {
+        try {
+          const localRes = await translateWithChromeLocal({
+            texts: sourceTexts,
+            targetLanguage: this.settings.targetLanguage,
+            sourceLanguageHint: this.sourceLanguageHint,
+            allowDownload: false,
+          });
+          this.consecutiveTranslateFailures = 0;
+          batch.forEach((seg, idx) => {
+            this.cache?.translations.set(seg.id, localRes.translatedTexts[idx] || seg.sourceText);
+          });
+          return;
+        } catch {
+          // Silently fall through to online free endpoints (Edge / Google / MyMemory)
+        }
+      }
+
       const res = await sendBackgroundMessage<TranslateBatchResponse>({
         type: 'TRANSLATE_BATCH',
-        texts: batch.map((s) => s.sourceText),
+        texts: sourceTexts,
         durationsSec: batch.map((s) => Math.max(0.8, s.end - s.start)),
         settingsOverride: this.settings,
       });
 
       if (!res.ok) {
+        // Mode 2 (Free auto-switch): If online endpoints failed (e.g. 429), try Chrome local as last resort
+        if (mode === 'free' && !preferChromeLocal && isChromeTranslatorSupported()) {
+          try {
+            const localRes = await translateWithChromeLocal({
+              texts: sourceTexts,
+              targetLanguage: this.settings.targetLanguage,
+              sourceLanguageHint: this.sourceLanguageHint,
+              allowDownload: false,
+            });
+            this.consecutiveTranslateFailures = 0;
+            batch.forEach((seg, idx) => {
+              this.cache?.translations.set(seg.id, localRes.translatedTexts[idx] || seg.sourceText);
+            });
+            return;
+          } catch {
+            // Keep original online error below
+          }
+        }
+
+        this.consecutiveTranslateFailures += 1;
         const diag = diagnoseError(res.error);
-        if (diag.fatalForBatch) {
+        // Never silently swallow startup failures or repeated translation failures as untranslated English
+        if (throwOnError || diag.fatalForBatch || this.consecutiveTranslateFailures >= 2) {
           throw new Error(res.error);
         }
-        // Non-fatal glitch during live playback: keep source text so playback continues smoothly
-        batch.forEach((seg) => {
-          this.cache?.translations.set(seg.id, seg.sourceText);
-        });
+        // Single transient mid-video glitch: leave segment uncached for retry on next tick instead of poisoning cache
         return;
       }
 
+      this.consecutiveTranslateFailures = 0;
       batch.forEach((seg, idx) => {
         const translated = res.translatedTexts[idx] || seg.sourceText;
         this.cache?.translations.set(seg.id, translated);
@@ -748,7 +852,13 @@ export class DubbingSession {
           kind: 'web-speech',
           provider: 'web-speech',
         });
+        if (res.edgeError && this.snapshot.edgeFallbackError !== res.edgeError) {
+          this.emit({ edgeFallbackError: res.edgeError });
+        }
         return;
+      }
+      if (this.snapshot.edgeFallbackError) {
+        this.emit({ edgeFallbackError: undefined });
       }
 
       const bytes = base64ToBytes(res.audioBase64);

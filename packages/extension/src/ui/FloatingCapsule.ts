@@ -966,6 +966,13 @@ export class FloatingCapsule {
 
       box.append(titleEl, actionEl);
       this.noticeSlot.appendChild(box);
+    } else if (this.state.edgeFallbackError && (status === 'playing' || status === 'paused')) {
+      const box = document.createElement('div');
+      box.className = 'es-warn-note';
+      box.textContent = zh
+        ? `微软 Edge 语音暂不可用，已降级为系统语音（切换 Edge 音色暂不生效）：${this.state.edgeFallbackError}`
+        : `Microsoft Edge TTS unavailable, using system voice fallback: ${this.state.edgeFallbackError}`;
+      this.noticeSlot.appendChild(box);
     }
 
     const volLabel = this.shadow.querySelector('[data-role="vol-label"]');

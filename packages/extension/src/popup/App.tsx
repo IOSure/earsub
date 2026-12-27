@@ -243,7 +243,9 @@ export function PopupApp() {
   const transLabel =
     settings.translatorMode === 'openai'
       ? settings.llm.model || 'LLM API'
-      : t.transModeFree;
+      : settings.translatorMode === 'chrome'
+        ? t.transModeChrome
+        : t.transModeFree;
 
   const ttsLabel = formatTtsProviderLabel(settings, isZh);
 

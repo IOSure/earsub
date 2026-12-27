@@ -107,13 +107,15 @@ export function parseYouTubeJson3(payload: unknown): SubtitleCue[] {
 }
 
 /**
- * Parses YouTube XML timedtext (<transcript><text start="..." dur="...">...</text></transcript>)
+ * Parses YouTube XML timedtext:
+ * - Legacy format: <transcript><text start="2.5" dur="1.5">...</text></transcript>
+ * - Modern srv3 format: <timedtext format="3"><body><p t="2500" d="1500"><s>...</s></p></body></timedtext>
  */
 export function parseYouTubeXml(xml: string): SubtitleCue[] {
   const cues: SubtitleCue[] = [];
-  const regex = /<text\s+[^>]*start="([^"]+)"(?:[^>]*dur="([^"]+)")?[^>]*>([\s\S]*?)<\/text>/g;
+  const legacyRegex = /<text\s+[^>]*start="([^"]+)"(?:[^>]*dur="([^"]+)")?[^>]*>([\s\S]*?)<\/text>/g;
   let match: RegExpExecArray | null;
-  while ((match = regex.exec(xml)) !== null) {
+  while ((match = legacyRegex.exec(xml)) !== null) {
     const start = Number(match[1]);
     const dur = match[2] ? Number(match[2]) : 2.5;
     const text = cleanSubtitleText(match[3]);
@@ -124,6 +126,24 @@ export function parseYouTubeXml(xml: string): SubtitleCue[] {
       text,
     });
   }
+
+  if (cues.length === 0 && xml.includes('<p')) {
+    const srv3Regex = /<p\s+[^>]*\bt="(\d+)"(?:[^>]*\bd="(\d+)")?[^>]*>([\s\S]*?)<\/p>/g;
+    while ((match = srv3Regex.exec(xml)) !== null) {
+      const startMs = Number(match[1]);
+      const durMs = match[2] ? Number(match[2]) : 2500;
+      const text = cleanSubtitleText(match[3]);
+      if (!Number.isFinite(startMs) || !text) continue;
+      const start = startMs / 1000;
+      const dur = Number.isFinite(durMs) && durMs > 0 ? durMs / 1000 : 2.5;
+      cues.push({
+        start,
+        end: start + dur,
+        text,
+      });
+    }
+  }
+
   return deduplicateRollingCues(cues);
 }
 

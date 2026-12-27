@@ -32,6 +32,7 @@ function mergeSettings(raw: Partial<EarSubSettings> | undefined): EarSubSettings
   return {
     ...DEFAULT_SETTINGS,
     ...raw,
+    freeTranslator: { ...DEFAULT_SETTINGS.freeTranslator, ...(raw.freeTranslator ?? {}) },
     llm: { ...DEFAULT_SETTINGS.llm, ...(raw.llm ?? {}) },
     volcengine: { ...DEFAULT_SETTINGS.volcengine, ...(raw.volcengine ?? {}) },
     openaiTts: { ...DEFAULT_SETTINGS.openaiTts, ...(raw.openaiTts ?? {}) },

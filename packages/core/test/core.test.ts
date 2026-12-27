@@ -75,6 +75,11 @@ Today we build <i>EarSub</i>!
     );
     expect(ytXml).toEqual([{ start: 2.5, end: 4, text: 'AI & Dubbing' }]);
 
+    const ytSrv3 = parseYouTubeXml(
+      '<timedtext format="3"><body><p t="1500" d="2200"><s>Hello </s><s>srv3!</s></p></body></timedtext>',
+    );
+    expect(ytSrv3).toEqual([{ start: 1.5, end: 3.7, text: 'Hello srv3!' }]);
+
     const bili = parseBilibiliJson({
       body: [{ from: 0.5, to: 3.2, content: '欢迎来到B站' }],
     });
@@ -253,11 +258,11 @@ describe('@earsub/core translator & TTS builders', () => {
     ).toThrow(/invalid_parameters/);
   });
 
-  it('generates deterministic 64-char uppercase hex Sec-MS-GEC token', async () => {
+  it('generates deterministic Sec-MS-GEC v2 token (16-hex CS64 + 64-hex SHA256)', async () => {
     const tokenA = await generateSecMsGec(1700000100);
     const tokenB = await generateSecMsGec(1700000250); // Same 300s window (1700000100..1700000399)
     const tokenC = await generateSecMsGec(1700000400); // Next 300s window
-    expect(tokenA).toMatch(/^[0-9A-F]{64}$/);
+    expect(tokenA).toMatch(/^[0-9A-F]{16}-[0-9A-F]{64}$/);
     expect(tokenA).toBe(tokenB);
     expect(tokenA).not.toBe(tokenC);
   });

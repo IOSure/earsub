@@ -145,6 +145,7 @@ function deepMergeSettings(
   return {
     ...base,
     ...override,
+    freeTranslator: { ...base.freeTranslator, ...(override.freeTranslator ?? {}) },
     llm: { ...base.llm, ...(override.llm ?? {}) },
     volcengine: { ...base.volcengine, ...(override.volcengine ?? {}) },
     openaiTts: { ...base.openaiTts, ...(override.openaiTts ?? {}) },
